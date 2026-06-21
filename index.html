@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Chat Agent</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple-50: #EEEDFE;
+    --purple-100: #CECBF6;
+    --purple-200: #AFA9EC;
+    --purple-400: #7F77DD;
+    --purple-600: #534AB7;
+    --purple-800: #3C3489;
+    --purple-900: #26215C;
+    --teal-50: #E1F5EE;
+    --teal-600: #0F6E56;
+    --gray-900: #2C2C2A;
+    --bg: #ffffff;
+    --bg-secondary: #F7F6F3;
+    --bg-tertiary: #F1EFE8;
+    --text: #1a1a18;
+    --text-secondary: #5F5E5A;
+    --text-muted: #888780;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg-secondary: #252522;
+      --bg-tertiary: #2e2e2b;
+      --text: #f0ede8;
+      --text-secondary: #A0A096;
+      --text-muted: #6A6A64;
+      --border: rgba(255,255,255,0.1);
+      --border-md: rgba(255,255,255,0.2);
+      --purple-50: #2a2750;
+      --purple-100: #3d3a7a;
+      --purple-200: #534AB7;
+      --teal-50: #0d2e24;
+      --teal-600: #1D9E75;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .topbar {
+    width: 100%;
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .logo-mark {
+    width: 32px; height: 32px; border-radius: var(--radius-md);
+    background: var(--purple-600); display: flex; align-items: center;
+    justify-content: center;
+  }
+  .logo-mark i { font-size: 18px; color: #fff; }
+  .brand { font-size: 16px; font-weight: 600; color: var(--text); }
+  .brand span { color: var(--purple-600); }
+  .topbar-btn {
+    font-size: 13px; color: var(--text-secondary);
+    background: var(--bg-secondary);
+    padding: 6px 14px; border-radius: 99px;
+    border: 0.5px solid var(--border);
+    cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .topbar-btn:hover { color: var(--text); }
+
+  .app-shell {
+    width: 100%;
+    max-width: 760px;
+    min-height: calc(100vh - 56px);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chat-wrap { display: flex; flex-direction: column; flex: 1; height: calc(100vh - 104px); }
+  .chat-messages {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column;
+    gap: 12px; padding: 18px; background: var(--bg);
+    border: 0.5px solid var(--border); border-radius: var(--radius-lg);
+    margin-bottom: 12px;
+  }
+  .msg { display: flex; gap: 10px; align-items: flex-start; }
+  .msg.user { flex-direction: row-reverse; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .avatar.ai { background: var(--purple-50); color: var(--purple-600); }
+  .avatar.user { background: var(--teal-50); color: var(--teal-600); }
+  .bubble {
+    max-width: 80%; padding: 10px 14px;
+    border-radius: var(--radius-lg); font-size: 14px; line-height: 1.7;
+    color: var(--text); border: 0.5px solid var(--border);
+    background: var(--bg); white-space: pre-wrap;
+  }
+  .msg.user .bubble {
+    background: var(--purple-50); border-color: var(--purple-100);
+    color: var(--purple-900);
+  }
+  .bubble.typing::after { content: '▋'; animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .empty { text-align: center; padding: 60px 20px; margin: auto; }
+  .empty i { font-size: 40px; color: var(--purple-200); display: block; margin-bottom: 12px; }
+  .empty p { font-size: 14px; color: var(--text-muted); }
+  .empty .em-title { font-size: 16px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+
+  .chat-input-row { display: flex; gap: 8px; align-items: flex-end; }
+  textarea {
+    width: 100%; padding: 11px 14px; font-size: 14px;
+    border: 0.5px solid var(--border-md); border-radius: var(--radius-md);
+    background: var(--bg); color: var(--text); font-family: inherit;
+    outline: none; transition: border-color .15s;
+    min-height: 46px; max-height: 140px; resize: none; line-height: 1.5;
+  }
+  textarea:focus {
+    border-color: var(--purple-400);
+    box-shadow: 0 0 0 3px rgba(127,119,221,0.15);
+  }
+  .send-btn {
+    width: 46px; height: 46px; flex-shrink: 0; border-radius: var(--radius-md);
+    background: var(--purple-600); color: #fff; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+  }
+  .send-btn:hover:not(:disabled) { background: var(--purple-800); }
+  .send-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .send-btn i { font-size: 18px; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; padding: 20px;
+  }
+  .modal-box {
+    background: var(--bg); border-radius: var(--radius-xl);
+    padding: 32px; max-width: 440px; width: 100%;
+    border: 0.5px solid var(--border);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-icon { width: 48px; height: 48px; border-radius: var(--radius-lg); background: var(--purple-50); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+  .modal-icon i { font-size: 24px; color: var(--purple-600); }
+  .modal-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+  .modal-sub { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.6; }
+  .modal-note { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+  .modal-note a { color: var(--purple-600); }
+  label.fl { font-size: 13px; font-weight: 500; color: var(--text-secondary); display: block; margin-bottom: 6px; }
+  input[type=text] {
+    width: 100%; padding: 9px 12px; font-size: 14px;
+    border: 0.5px solid var(--border-md); border-radius: var(--radius-md);
+    background: var(--bg); color: var(--text); font-family: inherit;
+    outline: none;
+  }
+  input[type=text]:focus {
+    border-color: var(--purple-400);
+    box-shadow: 0 0 0 3px rgba(127,119,221,0.15);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 7px; padding: 10px 20px; border-radius: var(--radius-md);
+    font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit;
+    border: none; transition: all .15s;
+  }
+  .btn-primary { background: var(--purple-600); color: #fff; width: 100%; }
+  .btn-primary:hover { background: var(--purple-800); }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--gray-900); color: #fff;
+    padding: 10px 18px; border-radius: var(--radius-md);
+    font-size: 13px; z-index: 9999;
+    opacity: 0; transition: opacity .3s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 700px) {
+    .app-shell { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="api-modal">
+  <div class="modal-box">
+    <div class="modal-icon"><i class="ti ti-key"></i></div>
+    <div class="modal-title">Enter your Anthropic API Key</div>
+    <div class="modal-sub">Your key is stored only in your browser (localStorage) and is only ever sent to this app's own server-side proxy, which forwards it to Anthropic.</div>
+    <div class="field">
+      <label class="fl" for="api-key-input">API Key</label>
+      <input type="text" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off" />
+    </div>
+    <div class="modal-note">Get your key at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>.</div>
+    <div style="margin-top:18px">
+      <button class="btn btn-primary" onclick="saveApiKey()"><i class="ti ti-check"></i> Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-mark"><i class="ti ti-message-circle"></i></div>
+    <span class="brand">AI <span>Chat Agent</span></span>
+  </div>
+  <button class="topbar-btn" onclick="changeKey()"><i class="ti ti-key"></i> API Key</button>
+</div>
+
+<!-- APP SHELL -->
+<div class="app-shell">
+  <div class="chat-wrap">
+    <div class="chat-messages" id="chat-messages">
+      <div class="empty" id="chat-empty">
+        <i class="ti ti-message-circle"></i>
+        <div class="em-title">Ask me anything</div>
+        <p>Start the conversation below.</p>
+      </div>
+    </div>
+    <div class="chat-input-row">
+      <textarea id="chat-input" placeholder="Type a message…" onkeydown="chatKey(event)"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMsg()"><i class="ti ti-send"></i></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ─── STATE ─── */
+let apiKey = localStorage.getItem('chat_agent_key') || '';
+let chatHistory = [];
+
+/* ─── INIT ─── */
+window.onload = () => {
+  document.getElementById('api-modal').style.display = apiKey ? 'none' : 'flex';
+};
+
+function saveApiKey() {
+  const k = document.getElementById('api-key-input').value.trim();
+  if (!k.startsWith('sk-')) { toast('Please enter a valid API key (starts with sk-)'); return; }
+  apiKey = k;
+  localStorage.setItem('chat_agent_key', k);
+  document.getElementById('api-modal').style.display = 'none';
+  toast('API key saved!');
+}
+
+function changeKey() {
+  document.getElementById('api-key-input').value = apiKey;
+  document.getElementById('api-modal').style.display = 'flex';
+}
+
+/* ─── CHAT ─── */
+function addBubble(role, text) {
+  const empty = document.getElementById('chat-empty');
+  if (empty) empty.remove();
+  const area = document.getElementById('chat-messages');
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  const av = document.createElement('div');
+  av.className = 'avatar ' + role;
+  av.innerHTML = role === 'ai' ? '<i class="ti ti-robot" style="font-size:15px"></i>' : '<i class="ti ti-user" style="font-size:15px"></i>';
+  const bub = document.createElement('div');
+  bub.className = 'bubble';
+  bub.textContent = text;
+  d.appendChild(av); d.appendChild(bub);
+  area.appendChild(d);
+  area.scrollTop = area.scrollHeight;
+  return bub;
+}
+
+function chatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+}
+
+async function sendMsg() {
+  if (!apiKey) { document.getElementById('api-modal').style.display = 'flex'; return; }
+  const inp = document.getElementById('chat-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  addBubble('user', text);
+  chatHistory.push({ role: 'user', content: text });
+
+  const typingBub = addBubble('ai', '');
+  typingBub.classList.add('typing');
+  document.getElementById('send-btn').disabled = true;
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1200,
+        system: 'You are a helpful, friendly AI assistant. Answer clearly and concisely.',
+        messages: chatHistory
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const reply = data.content?.map(c => c.text || '').join('') || 'Sorry, I could not respond. Please try again.';
+    chatHistory.push({ role: 'assistant', content: reply });
+    typingBub.classList.remove('typing');
+    typingBub.textContent = reply;
+    document.getElementById('chat-messages').scrollTop = 99999;
+  } catch (e) {
+    typingBub.classList.remove('typing');
+    typingBub.textContent = '⚠️ Error: ' + e.message;
+  }
+  document.getElementById('send-btn').disabled = false;
+}
+
+/* ─── TOAST ─── */
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
